@@ -1,0 +1,9 @@
+/build*/
+/third_party/*
+!/third_party/nextkdeAppDemo/
+/artifacts/
+/.flatpak-builder/
+/dist/
+__pycache__/
+*.py[cod]
+*.user

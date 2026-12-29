@@ -1,0 +1,68 @@
+{
+  "app-id": "org.nextkde.NkMonitor",
+  "runtime": "org.kde.Platform",
+  "runtime-version": "6.11",
+  "sdk": "org.kde.Sdk",
+  "command": "nkmonitor",
+  "separate-locales": false,
+  "finish-args": [
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=dri",
+    "--env=QT_QPA_PLATFORMTHEME=xdgdesktopportal",
+    "--env=QML_IMPORT_PATH=/app/lib/qt6/qml"
+  ],
+  "modules": [
+    {
+      "name": "kos-surface-shape",
+      "buildsystem": "cmake-ninja",
+      "builddir": true,
+      "subdir": "shell/native/surface-shape",
+      "config-opts": [
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_INSTALL_LIBDIR=lib"
+      ],
+      "post-install": [
+        "install -Dm644 /run/build/kos-surface-shape/LICENSE /app/share/licenses/kos-surface-shape/LICENSE"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/NextKde/NextKde.git",
+          "commit": "d7b34a8e8b37a9fb7605333f10d02f7b16e70743",
+          "disable-submodules": true
+        }
+      ]
+    },
+    {
+      "name": "nkmonitor",
+      "buildsystem": "cmake-ninja",
+      "builddir": true,
+      "config-opts": [
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DNKMONITOR_FLATPAK=ON",
+        "-DBUILD_TESTING=OFF",
+        "-DQT_QML_NO_CACHEGEN=ON"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            ".git",
+            ".github",
+            "build",
+            "dist",
+            "tmp",
+            ".flatpak-builder",
+            ".vscode",
+            ".idea",
+            ".codex"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+name: NkMonitor acceptance
+on:
+  push:
+    branches: [main, 'preview/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested CMake version from main if the tag is new
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  native:
+    name: Native Qt and safety
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 25
+    steps:
+      - name: Install distribution Qt in the disposable container
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev \
+            libqt6svg6 qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
+            qml6-module-qtquick-effects qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
+            qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qt5compat-graphicaleffects \
+            fonts-noto-cjk desktop-file-utils appstream util-linux passwd
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Check installed native entry and disposable test fixtures
+        run: |
+          set -eu
+          desktop-file-validate data/org.nextkde.NkMonitor.desktop
+          appstreamcli validate --no-net data/org.nextkde.NkMonitor.metainfo.xml
+          cmake -S . -B /tmp/nkm-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DQT_QML_NO_CACHEGEN=ON
+          cmake --build /tmp/nkm-build --parallel 3
+          cmake --install /tmp/nkm-build --prefix /tmp/nkm-install
+          useradd --create-home --shell /bin/sh nkmtest
+          chown -R nkmtest:nkmtest /tmp/nkm-build
+          cd /tmp
+          runuser -u nkmtest -- ctest --test-dir nkm-build --output-on-failure
+          if grep -E 'SKIP[[:space:]]*:' nkm-build/Testing/Temporary/LastTest.log; then exit 1; fi
+          runuser -u nkmtest -- env QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QPA_OFFSCREEN_NO_GLX=1 \
+            /tmp/nkm-install/bin/nkmonitor --demo --check-actions --language=en --theme=dark
+  flatpak:
+    name: Build, install and verify scopes
+    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install Flatpak, QtCore and KDE runtime on the clean CI runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder ostree libflatpak0 \
+            appstream desktop-file-utils xvfb xauth dbus-x11 fonts-noto-cjk librsvg2-common \
+            qt6-base-dev cmake ninja-build python3
+          flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak --user install --noninteractive --assumeyes flathub org.kde.Sdk//6.11 org.kde.Platform//6.11
+      - name: Build release bundle and reader from checked revisions
+        run: python3 packaging/flatpak/build.py
+      - name: Inspect installed scope and optional read-only host connection
+        run: |
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$RUNNER_TEMP/nkm-runtime}"
+          install -d -m 700 "$XDG_RUNTIME_DIR"
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1440x960x24" sh -ec \
+            'dbus-update-activation-environment DISPLAY XAUTHORITY XDG_RUNTIME_DIR; python3 packaging/flatpak/smoke.py'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: nkmonitor-scope-evidence
+          path: build/flatpak/evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nkmonitor-flatpak-x86_64
+          path: build/flatpak/artifacts/
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    name: Publish verified release
+    needs: [native, flatpak]
+    # Only an explicit release commit on the canonical main branch or a manual
+    # dispatch can publish. Review branches and ordinary main pushes never do.
+    if: >-
+      github.repository == 'NextKde/NkMonitor' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.head_commit.message == 'Release NkMonitor v0.1.0'))
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: nkmonitor-release
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: nkmonitor-flatpak-x86_64
+          path: build/flatpak/artifacts
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libflatpak0
+      - name: Check source, permissions and downloaded draft bytes before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/flatpak/publish.py

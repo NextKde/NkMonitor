@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=NkMonitor
+Name[zh_CN]=活动监视器
+GenericName=Activity Monitor
+GenericName[zh_CN]=系统监视器
+Comment=Inspect process activity and resource use
+Comment[zh_CN]=查看进程活动和系统资源使用情况
+Exec=nkmonitor
+Icon=org.nextkde.NkMonitor
+Terminal=false
+Categories=System;Monitor;Qt;KDE;
+Keywords=CPU;Memory;Processes;Disk;Network;Performance;
+Keywords[zh_CN]=处理器;内存;进程;磁盘;网络;性能;
+StartupNotify=true
+StartupWMClass=NkMonitor

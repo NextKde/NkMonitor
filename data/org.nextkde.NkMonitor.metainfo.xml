@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.nextkde.NkMonitor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>NkMonitor</name>
+  <summary>Inspect processes and resource activity on Linux</summary>
+  <summary xml:lang="zh-CN">查看 Linux 进程和系统资源活动</summary>
+  <description>
+    <p>Follow CPU and memory use, inspect running processes and watch disk and interface traffic in a compact, searchable table. Pause updates or choose a one, two or five second refresh interval.</p>
+    <p>Flatpak lists only sandbox processes and interfaces by default. An optional, separately started read-only host reader provides a wider view. Quit and Force Quit are available only for eligible processes in a native installation.</p>
+    <p xml:lang="zh-CN">在可搜索的紧凑列表中查看 CPU、内存、进程、磁盘和接口流量。可暂停更新，或选择每 1、2、5 秒刷新。</p>
+    <p xml:lang="zh-CN">Flatpak 默认只列出沙箱内的进程和接口。可在主机单独启动只读助手，查看主机上可见的数据。仅原生版本支持退出符合条件的进程。</p>
+  </description>
+  <launchable type="desktop-id">org.nextkde.NkMonitor.desktop</launchable>
+  <developer id="org.nextkde"><name>NextKde</name></developer>
+  <url type="homepage">https://github.com/NextKde/NkMonitor</url>
+  <url type="bugtracker">https://github.com/NextKde/NkMonitor/issues</url>
+  <provides><binary>nkmonitor</binary></provides>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1.0" date="2026-12-29"/></releases>
+</component>
