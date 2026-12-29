@@ -70,7 +70,13 @@ def check_metadata(metadata):
     check(config["Application"]["name"] == APP and config["Application"]["runtime"] == RUNTIME, "Incorrect Flatpak ID or runtime")
     check(config["Application"]["command"] == "nkmonitor", "Unexpected launcher")
     context = dict(config["Context"])
-    allow = {"shared": {"ipc"}, "sockets": {"wayland", "fallback-x11"}, "devices": {"dri"},
+    # Flatpak 1.14.6 adds the x11 bit when parsing fallback-x11
+    # (flatpak-context.c:1084). flatpak-run.c:1801 gives fallback precedence:
+    # when a Wayland socket is bound, it does not expose the X11 socket.
+    sockets = set(context.pop("sockets", "").split(";")) - {""}
+    fallback = {"wayland", "fallback-x11"}
+    check(sockets in (fallback, fallback | {"x11"}), f"Unexpected sandbox sockets {sorted(sockets)}")
+    allow = {"shared": {"ipc"}, "devices": {"dri"},
              "filesystems": {"xdg-config/kdeglobals:ro"}}
     for key, value in context.items():
         check(set(value.strip(";").split(";")) - {""} <= allow.get(key, set()), f"Unexpected sandbox access {key}={value}")

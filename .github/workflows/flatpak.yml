@@ -69,7 +69,9 @@ jobs:
           flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak --user install --noninteractive --assumeyes flathub org.kde.Sdk//6.11 org.kde.Platform//6.11
       - name: Build release bundle and reader from checked revisions
-        run: python3 packaging/flatpak/build.py
+        run: |
+          python3 packaging/flatpak/test_metadata.py
+          python3 packaging/flatpak/build.py
       - name: Inspect installed scope and optional read-only host connection
         run: |
           export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$RUNNER_TEMP/nkm-runtime}"

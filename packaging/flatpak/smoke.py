@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import struct
 import subprocess
 import tarfile
@@ -44,6 +45,23 @@ def measure(page, source, expect_ok=True):
     return rows, metrics
 
 
+def check_fallback():
+    # Exercise the installed sandbox with Xvfb still available and a private
+    # Wayland socket fixture. This checks mount policy, not compositor rendering.
+    name = f"wayland-nkmonitor-{os.getpid()}"
+    path = Path(os.environ["XDG_RUNTIME_DIR"]) / name
+    with socket.socket(socket.AF_UNIX) as wayland:
+        wayland.bind(str(path))
+        try:
+            subprocess.run([*FP, "run", "--command=sh", APP, "-ec",
+                            'test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"; test -z "$DISPLAY"; '
+                            'for p in /tmp/.X11-unix/X*; do test ! -S "$p"; done'],
+                           env={**os.environ, "WAYLAND_DISPLAY": name}, check=True, timeout=30)
+        finally:
+            path.unlink()
+    print("Wayland socket fixture mounted with no X11 socket or DISPLAY", flush=True)
+
+
 def main():
     check(os.getuid() != 0, "Use an ordinary desktop user")
     check(APP not in output(*FP, "list", "--app", "--columns=application").splitlines(), "Use a clean CI installation")
@@ -52,7 +70,8 @@ def main():
     expected = json.loads((DIST / "flatpak-release.json").read_text())["bundles"][ARCH]
     run(*FP, "install", "--noninteractive", "--assumeyes", "--bundle", bundle)
     check(output(*FP, "info", "--show-commit", APP) == expected["commit"], "Installed commit differs")
-    facts = {"commit": expected["commit"]}
+    check_fallback()
+    facts = {"commit": expected["commit"], "x11_hidden_with_wayland_socket": True}
     namespace = output(*FP, "run", "--command=readlink", APP, "/proc/self/ns/pid")
     check(namespace != os.readlink("/proc/self/ns/pid"), "Sandbox PID namespace not isolated")
     run(*FP, "run", "--command=sh", APP, "-ec", "test -f /.flatpak-info; test ! -e /app/bin/nkmonitor-reader")
