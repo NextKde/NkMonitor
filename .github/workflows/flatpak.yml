@@ -63,7 +63,7 @@ jobs:
       - name: Install Flatpak, QtCore and KDE runtime on the clean CI runner
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder ostree libflatpak0 \
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder ostree libflatpak0 elfutils optipng \
             appstream desktop-file-utils xvfb xauth dbus-x11 fonts-noto-cjk librsvg2-common \
             qt6-base-dev cmake ninja-build python3
           flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
