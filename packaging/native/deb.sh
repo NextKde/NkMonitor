@@ -30,7 +30,7 @@ EOF
 shlibs=$(dpkg-shlibdeps -O -estage/usr/bin/nkmonitor)
 test -n "${shlibs#shlibs:Depends=}"
 [[ "$shlibs" == shlibs:Depends=* ]]
-qml='qt6-qpa-plugins, qt6-wayland, libqt6svg6, qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtqml-workerscript, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-effects, qml6-module-qtquick-layouts, qml6-module-qtquick-shapes, qml6-module-qtquick-templates, qml6-module-qtquick-window, qml6-module-qt5compat-graphicaleffects, qml6-module-qt-labs-folderlistmodel'
+qml='qt6-qpa-plugins, qt6-wayland, libqt6svg6, qt6-svg-plugins, qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtqml-workerscript, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-effects, qml6-module-qtquick-layouts, qml6-module-qtquick-shapes, qml6-module-qtquick-templates, qml6-module-qtquick-window, qml6-module-qt5compat-graphicaleffects, qml6-module-qt-labs-folderlistmodel'
 cat > stage/DEBIAN/control <<EOF
 Package: nkmonitor
 Version: $version-$revision

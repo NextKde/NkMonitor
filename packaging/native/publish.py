@@ -10,6 +10,8 @@ import subprocess
 import tarfile
 import time
 
+import market
+
 REPO = "NextKde/NkMonitor"
 API = "repos/" + REPO
 SOURCE = "nkmonitor-source"
@@ -39,6 +41,8 @@ def inventory(version):
 
 def check_jobs(jobs, version):
     required = {"Pinned native source", *("Native host / " + arch for arch in ARCHES)}
+    required.add("Build native-bundle archives")
+    required.update(f"Market {distro} / {arch}" for distro in ("debian13", "ubuntu2604") for arch in ARCHES)
     required.update(key.replace("-", " / ") for key in inventory(version))
     require(len(jobs) == len(required) and {job["name"] for job in jobs} == required, "Incomplete build matrix")
     for job in jobs:
@@ -58,7 +62,7 @@ def check_dir(folder, names):
 
 def prepare(inputs, dist, version, revision, pin):
     plan = inventory(version)
-    require({p.name for p in inputs.iterdir()} == {SOURCE, *("nkmonitor-" + item for item in plan)},
+    require({p.name for p in inputs.iterdir()} == {SOURCE, "nkmonitor-market", *("nkmonitor-" + item for item in plan)},
             "Missing or extra distribution")
     source = inputs / SOURCE
     archive = f"NkMonitor-{version}-source.tar.xz"
@@ -81,6 +85,9 @@ def prepare(inputs, dist, version, revision, pin):
         require((folder / "SHA256SUMS").read_text() == digest(folder / name) + "  " + name + "\n",
                 "Native package digest mismatch")
         files.append(folder / name)
+    # Compare exact archive bytes and manifest to the two tested Debian
+    # artifacts again before the first write to a GitHub release.
+    files.extend(market.verify(inputs, inputs / "nkmonitor-market", version, revision))
     dist.mkdir()
     for file in files:
         shutil.copyfile(file, dist / file.name)

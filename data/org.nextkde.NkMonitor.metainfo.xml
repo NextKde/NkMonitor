@@ -19,6 +19,9 @@
   <provides><binary>nkmonitor</binary></provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.1" date="2026-12-30">
+      <description><p>Prebuilt native Linux archives for compatible NextKde Settings clients, alongside distribution packages.</p></description>
+    </release>
     <release version="0.2.0" date="2026-12-30">
       <description><p>Native Linux packages with direct, unprivileged process and system sampling.</p></description>
     </release>

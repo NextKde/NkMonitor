@@ -1,0 +1,18 @@
+# Precompiled NextKde Settings packages
+
+The Settings channel uses the same production executable as the Debian 13 package for each architecture. No compiler, package script, sidecar reader, bundled Qt runtime, privilege grant or system package transaction is part of a market install. The process runs with the user's normal permissions. The Linux kernel and the application's namespace determine what it can observe.
+
+## Build and verification
+
+1. Build the normal source, package and host matrix at one exact commit. The Debian 13 jobs build the production binary with Qt QML cache generation off and no installed RPATH. Keep all existing distribution packages.
+2. `market.py build VERSION REVISION market --inputs inputs` consumes both verified Debian artifact folders. It reads a fixed list of regular files from each package, checks the architecture, interpreter, public symbol requirements and shared libraries, rasterizes the app icon, and writes a canonical USTAR per architecture. The original executable and all six notices are retained. The generated manifest and each archive have SHA-256 digests. The builder immediately reproduces the outputs for comparison.
+3. The exact same artifact and producer manifest digest are passed to four acceptance jobs. The jobs use native CPU runners for x86_64 and aarch64 with Debian 13 and Ubuntu 26.04 userspaces. They compile the pinned Settings test adapter in a separate disposable build container. A fresh runtime image receives only the adapter, release files and test tools. It has no compiler. A temporary catalog signing identity is used only by the integration tests. Trust checks in production are unchanged. Installing, testing a failed update and uninstalling use the Settings CLI. An explicit smoke test starts the installed application on headless Weston with software rendering. The test reads only aggregate Linux counters.
+4. The existing publisher requires every package, host, archive and installation job to succeed. It checks again that the assembled archives derive from those same audited Debian files before creating a release. The launcher, manifest and release packaging do not request publisher signing keys. If the catalog introduces a publisher pin, this unsigned publisher must be upgraded to use the existing authorized signer before such a pin can be submitted.
+
+The Settings checkout is fixed by the full SHA in `SETTINGS_REVISION` and the workflow. A review candidate may refer to a local development commit. Before opening the release PR, verify that the identical client tree is reachable in the official repository and synchronize both references if its commit ID differs. Do not substitute a moving branch.
+
+## Rollout
+
+The public tag and signed application index are independent. Wait for a shipped compatible desktop, successful cross-version mixed catalog tests, identical-archive acceptance and verification of downloaded assets. Then submit the exact original manifest to the catalog maintainers for independent review. Do not migrate the historical Flatpak selection just because a GitHub asset exists. Do not edit historical releases.
+
+Compatibility also depends on the installed plugins and their dependencies. The first profile is Linux glibc 2.34+, public Qt 6.8 or a later compatible Qt 6 with its QML modules and desktop plugins. musl, unavailable shared libraries, broken QPA and missing modules block installation. Debian 13 and Ubuntu 26.04 split the SVG image handler into `qt6-svg-plugins`. A minimal host with only `libqt6svg6` fails the preflight check. Settings leaves the system packages untouched. Only completed CI environments count as tested. A headless compositor does not validate KWin integration or a hardware GPU.
