@@ -110,6 +110,11 @@ jobs:
           fi
           mkdir out
           opts=(--rm -e NKM_CONTAINER=1 -v "$PWD/packaging/native:/ci:ro")
+          if [[ "$FAMILY" == arch && "$ARCH" == aarch64 ]]; then
+            # Landlock requires unprivileged processes to have NoNewPrivs
+            # before pacman enters its download sandbox.
+            opts+=(--security-opt=no-new-privileges)
+          fi
           docker run "${opts[@]}" -v "$PWD/inputs:/inputs:ro" -v "$PWD/out:/outputs" \
             "$IMAGE" bash /ci/container.sh build "$FAMILY" "$ARCH" "$VERSION"
           docker run "${opts[@]}" -v "$PWD/out:/inputs:ro" \

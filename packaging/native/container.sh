@@ -25,6 +25,7 @@ case "$family" in
     ;;
   arch)
     if [[ "$arch" == aarch64 ]]; then
+      grep -Eq '^NoNewPrivs:[[:space:]]+1$' /proc/self/status
       # Standard distro package trust in this disposable container only.
       grep -Eq '^SigLevel[[:space:]]*=[[:space:]]*Required DatabaseOptional' /etc/pacman.conf
       printf '%s\n' 'Server = https://mi.us.mirror.archlinuxarm.org/$arch/$repo' > /etc/pacman.d/mirrorlist
