@@ -28,7 +28,8 @@ def digest(path):
 
 def inventory(version):
     require(re.fullmatch(r"\d+\.\d+\.\d+", version), "Invalid version")
-    result = {"arch-x86_64": f"nkmonitor-{version}-1-x86_64.pkg.tar.zst"}
+    result = {"arch-x86_64": f"nkmonitor-{version}-1-x86_64.pkg.tar.zst",
+              "arch-aarch64": f"nkmonitor-{version}-1-aarch64.pkg.tar.xz"}
     for arch, deb in zip(ARCHES, ("amd64", "arm64")):
         result["debian13-" + arch] = f"nkmonitor_{version}-1.deb13_{deb}.deb"
         result["ubuntu2604-" + arch] = f"nkmonitor_{version}-1.ubuntu26.04_{deb}.deb"

@@ -6,7 +6,7 @@
 
 | 系统 | x86_64 | aarch64 |
 |---|---|---|
-| Arch Linux | `.pkg.tar.zst`、PKGBUILD | 未提供预编译包 |
+| Arch Linux / Arch Linux ARM | `.pkg.tar.zst`、PKGBUILD | `.pkg.tar.xz`、PKGBUILD |
 | Debian 13 | `.deb` amd64 | `.deb` arm64 |
 | Ubuntu 26.04 | `.deb` amd64 | `.deb` arm64 |
 | Fedora 44 | `.rpm` x86_64 | `.rpm` aarch64 |

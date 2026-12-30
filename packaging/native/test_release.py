@@ -10,10 +10,10 @@ class ReleaseTests(unittest.TestCase):
 
     def test_inventory(self):
         expected = inventory(self.version)
-        self.assertEqual(len(set(expected.values())), 7)
+        self.assertEqual(len(set(expected.values())), 8)
         self.assertEqual(expected["debian13-aarch64"], "nkmonitor_0.2.0-1.deb13_arm64.deb")
         self.assertEqual(expected["fedora44-x86_64"], "nkmonitor-0.2.0-1.fc44.x86_64.rpm")
-        self.assertFalse("arch-aarch64" in expected)
+        self.assertEqual(expected["arch-aarch64"], "nkmonitor-0.2.0-1-aarch64.pkg.tar.xz")
         with self.assertRaises(ValueError):
             inventory("../0.2.0")
 
@@ -21,7 +21,7 @@ class ReleaseTests(unittest.TestCase):
         jobs = []
         for item in ["Pinned native source", *(f"Native host / {a}" for a in ARCHES),
                      *(f"{distro} / {a}" for distro in ("debian13", "ubuntu2604", "fedora44") for a in ARCHES),
-                     "arch / x86_64"]:
+                     "arch / x86_64", "arch / aarch64"]:
             runner = "ubuntu-26.04" if item.startswith("Native host") else "ubuntu-24.04"
             jobs.append(dict(name=item, status="completed", conclusion="success",
                              labels=[runner + ("-arm" if item.endswith("aarch64") else "")]))

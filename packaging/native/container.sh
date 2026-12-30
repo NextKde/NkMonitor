@@ -24,6 +24,13 @@ case "$family" in
     apt-get -o Acquire::Retries=3 install -y --no-install-recommends "${packages[@]}"
     ;;
   arch)
+    if [[ "$arch" == aarch64 ]]; then
+      # Standard distro package trust in this disposable container only.
+      grep -Eq '^SigLevel[[:space:]]*=[[:space:]]*Required DatabaseOptional' /etc/pacman.conf
+      printf '%s\n' 'Server = https://mi.us.mirror.archlinuxarm.org/$arch/$repo' > /etc/pacman.d/mirrorlist
+      pacman-key --init
+      pacman-key --populate archlinuxarm
+    fi
     packages=(python shadow util-linux ttf-dejavu desktop-file-utils appstream)
     if [[ "$mode" == build ]]; then
       packages+=(base-devel libgcc libstdc++ cmake ninja qt6-base qt6-declarative qt6-svg qt6-5compat)
@@ -51,7 +58,7 @@ if [[ "$mode" == build ]]; then
   case "$family" in
     arch)
       runuser -u tester -- makepkg --cleanbuild --check --noconfirm
-      cp -- nkmonitor-*.pkg.tar.zst /outputs/
+      cp -- nkmonitor-*.pkg.tar.* /outputs/
       ;;
     debian13|ubuntu2604)
       runuser -u tester -- bash /ci/deb.sh "$family" "$version"
@@ -76,7 +83,7 @@ sha256sum -c SHA256SUMS
 test ! -e /usr/bin/nkmonitor
 case "$family" in
   arch)
-    pacman -U --noconfirm ./nkmonitor-*.pkg.tar.zst
+    pacman -U --noconfirm ./nkmonitor-*.pkg.tar.*
     pacman -Q nkmonitor
     ;;
   debian13|ubuntu2604)

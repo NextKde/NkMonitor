@@ -54,6 +54,10 @@ jobs:
             arch: x86_64
             runner: ubuntu-24.04
             image: archlinux:base-devel@sha256:b24d40a3edadc14246e3a45f250e92e4f3b64a2ba56d0ba9af91e22e3f5f9dd8
+          - family: arch
+            arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: nkmonitor-archlinuxarm:20260805
           - family: debian13
             arch: x86_64
             runner: ubuntu-24.04
@@ -101,6 +105,9 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$(jq -r .revision inputs/source.json)" = "$REV"
           test "$(sha256sum "inputs/NkMonitor-$VERSION-source.tar.xz" | cut -d' ' -f1)" = "$(jq -r .sha256 inputs/source.json)"
+          if [[ "$FAMILY" == arch && "$ARCH" == aarch64 ]]; then
+            bash packaging/native/archlinuxarm.sh
+          fi
           mkdir out
           opts=(--rm -e NKM_CONTAINER=1 -v "$PWD/packaging/native:/ci:ro")
           docker run "${opts[@]}" -v "$PWD/inputs:/inputs:ro" -v "$PWD/out:/outputs" \
