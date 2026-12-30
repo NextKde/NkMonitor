@@ -8,9 +8,9 @@
   <summary xml:lang="zh-CN">查看 Linux 进程和系统资源活动</summary>
   <description>
     <p>Follow CPU and memory use, inspect running processes and watch disk and interface traffic in a compact, searchable table. Pause updates or choose a one, two or five second refresh interval.</p>
-    <p>Flatpak lists only sandbox processes and interfaces by default. An optional, separately started read-only host reader provides a wider view. Quit and Force Quit are available only for eligible processes in a native installation.</p>
+    <p>The native application reads Linux counters directly as your user. Restricted measurements remain unavailable. Quit and Force Quit require confirmation and a checked process handle.</p>
     <p xml:lang="zh-CN">在可搜索的紧凑列表中查看 CPU、内存、进程、磁盘和接口流量。可暂停更新，或选择每 1、2、5 秒刷新。</p>
-    <p xml:lang="zh-CN">Flatpak 默认只列出沙箱内的进程和接口。可在主机单独启动只读助手，查看主机上可见的数据。仅原生版本支持退出符合条件的进程。</p>
+    <p xml:lang="zh-CN">原生应用以当前用户权限读取 Linux 计数器。受限的指标会标为不可用。退出和强制退出需要确认并校验目标进程。</p>
   </description>
   <launchable type="desktop-id">org.nextkde.NkMonitor.desktop</launchable>
   <developer id="org.nextkde"><name>NextKde</name></developer>
@@ -18,5 +18,10 @@
   <url type="bugtracker">https://github.com/NextKde/NkMonitor/issues</url>
   <provides><binary>nkmonitor</binary></provides>
   <content_rating type="oars-1.1"/>
-  <releases><release version="0.1.0" date="2026-12-29"/></releases>
+  <releases>
+    <release version="0.2.0" date="2026-12-30">
+      <description><p>Native Linux packages with direct, unprivileged process and system sampling.</p></description>
+    </release>
+    <release version="0.1.0" date="2026-12-29"/>
+  </releases>
 </component>

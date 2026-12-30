@@ -3,6 +3,8 @@
 #include <QDir>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <unistd.h>
+#include <cerrno>
 
 class Checks : public QObject {
     Q_OBJECT
@@ -101,6 +103,42 @@ private slots:
         auto e=sample.take(Disk,7*second);
         QVERIFY(e.devices.isEmpty());QCOMPARE(e.rows.first().written,-1);
         QCOMPARE(e.rows.first().outRate,-1.);
+    }
+    void deniedNativeCounters() {
+        if (::geteuid() == 0) QSKIP("Permission checks require an ordinary user.");
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        QDir d(tmp.path());
+        QVERIFY(d.mkdir("72"));
+        write(d.filePath("72/stat"),stat(72,120,10));
+        auto io=d.filePath("72/io");
+        write(io,"read_bytes: 4096\nwrite_bytes: 8192\n");
+        const auto pkg=QStringLiteral("class/powercap/intel-rapl:0/");
+        QVERIFY(d.mkpath(pkg));
+        write(d.filePath(pkg+"name"),"package-0\n");
+        const auto energy=d.filePath(pkg+"energy_uj");
+        write(energy,"2000000\n");
+        Sampler sampler(d.path().toUtf8(),d.path().toUtf8());
+        constexpr qint64 second=1000000000;
+        QCOMPARE(sampler.take(Disk,second).summary["readable"].toInt(),1);
+        for (const auto &path : {io,energy}) {
+            QVERIFY(QFile::setPermissions(path,QFileDevice::Permissions{}));
+            const auto fileName=QFile::encodeName(path);
+            const int result=::access(fileName.constData(),R_OK);
+            const int error=errno;
+            QCOMPARE(result,-1);
+            QCOMPARE(error,EACCES);
+        }
+        const auto frame=sampler.take(Disk,2*second);
+        QCOMPARE(frame.summary["readable"].toInt(),0);
+        Monitor model(true,false);
+        model.start(Disk,true);
+        model.publish(frame);
+        QCOMPARE(model.rowCount(),1);
+        const auto cells=model.index(0).data(Monitor::Cells).toStringList();
+        for(int col=1;col<=4;++col) QCOMPARE(cells.at(col),"—");
+        QCOMPARE(sampler.take(Energy,3*second).summary.value("watts").toDouble(),-1.);
+        QCOMPARE(sampler.take(Energy,4*second).summary.value("watts").toDouble(),-1.);
     }
     void interfaceCounters() {
         QTemporaryDir tmp;QDir d(tmp.path());

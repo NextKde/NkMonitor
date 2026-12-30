@@ -1,17 +1,19 @@
 # NkMonitor
 
-适用于 KDE/Linux 的活动监视器。使用 Qt 6、C++20、QML 和 NextKde 的 Kos.Ui。提供实时进程表、搜索、排序、进程详情与资源趋势。所有采样均在本地完成。默认每 2 秒更新，可调整为 1 或 5 秒。
+适用于 KDE/Linux 的原生活动监视器，基于 Qt 6、C++20、QML 和 NextKde 的 Kos.Ui。默认每 2 秒刷新，可调整为 1 或 5 秒。以普通用户直接读取宿主机的 `/proc` 和 `/sys`，无需 Flatpak、后台服务、主机助手或 root 权限。进程列表受当前用户权限和命名空间限制，读取不到的数值显示“—”。
 
-| 运行方式 | 进程与接口 | 退出操作 |
+**[下载原生版和校验和](https://github.com/NextKde/NkMonitor/releases/tag/v0.2.0)** · [安装与升级说明](packaging/releases/v0.2.0.md) · [旧版 Flatpak](packaging/flatpak/README.md)
+
+| 系统 | x86_64 | aarch64 |
 |---|---|---|
-| 原生应用 | 当前用户在 Linux 上能读取的进程及当前网络命名空间的接口 | 明确确认并通过 pidfd 校验后可用 |
-| Flatpak 默认 | 仅沙箱进程与接口，系统汇总可能包括外部活动 | 禁用 |
-| Flatpak + 可选主机助手 | 主机用户可见的进程、设备和接口，只读 | 禁用 |
-| 演示模式 | 固定的虚构数据，标题标注演示 | 仅移除示例条目 |
+| Arch Linux / Arch Linux ARM | `.pkg.tar.zst`、PKGBUILD | `.pkg.tar.xz`、PKGBUILD |
+| Debian 13 | `.deb` amd64 | `.deb` arm64 |
+| Ubuntu 26.04 | `.deb` amd64 | `.deb` arm64 |
+| Fedora 44 | `.rpm` x86_64 | `.rpm` aarch64 |
 
-[Flatpak 安装、可选助手与权限说明](packaging/flatpak/README.md) · [发布版本](https://github.com/NextKde/NkMonitor/releases)
+同一应用 ID 继续使用 `org.nextkde.NkMonitor`。如果同时保留旧版，用终端运行 `nkmonitor` 可以明确启动原生版。原有 Flatpak 与设置中的已签应用目录不会随 GitHub 发行自动切换。演示模式仅使用虚构数据。
 
-**English.** NkMonitor is a Linux activity monitor built with Qt Quick and Kos.Ui. The native app samples Linux process and device counters at a default interval of two seconds. Flatpak lists only sandbox processes and interfaces unless you explicitly start the optional foreground host reader and connect it. The reader exposes counters over the app's private runtime socket and cannot execute commands or send signals. Native process actions require a confirmed, identity-checked Linux pidfd. Build with the CMake commands below from a recursive checkout, or use the [installation notes](packaging/releases/v0.1.0.md).
+**English.** NkMonitor is a native Linux activity monitor built with Qt Quick and Kos.Ui. It reads local process and device counters every two seconds by default. Run it as a normal user. No helper or privileged service is required. The kernel controls which processes and counters are visible. Process actions require a confirmed, identity-checked Linux pidfd. See [native installation](packaging/releases/v0.2.0.md) or build from a recursive checkout.
 
 ## 构建与运行
 
@@ -22,9 +24,11 @@
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DQT_QML_NO_CACHEGEN=ON
 cmake --build build --parallel 4
-cmake --install build --prefix "$HOME/.local"
 ctest --test-dir build --output-on-failure
-./build/nkmonitor
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DQT_QML_NO_CACHEGEN=ON -DBUILD_TESTING=OFF
+cmake --build build-release --parallel 4
+cmake --install build-release --prefix "$HOME/.local"
+"$HOME/.local/bin/nkmonitor"
 ./build/nkmonitor --language=zh_CN --theme=light --page=memory --interval=2
 ```
 
@@ -78,7 +82,7 @@ ctest --test-dir build --output-on-failure
 
 1. 在真实 KDE Wayland 高分辨率桌面及不同进程规模上复核常驻开销、长时稳定性、最小化和快速进程流失。
 2. 在不同存储栈、物理接口、非回环网络与具备权限的 RAPL 机器上核对内核计数以及实际设备切换。
-3. 继续优化软绘制环境中的界面线程峰值，并扩大不同发行版的可选助手兼容性验证。
+3. 继续优化软绘制环境中的界面线程峰值，并扩大各发行版的原生兼容性验证。
 
 ## 参考与许可
 

@@ -1,0 +1,27 @@
+pkgname=nkmonitor
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Native Linux activity monitor for NextKde'
+arch=('x86_64' 'aarch64')
+url='https://github.com/NextKde/NkMonitor'
+license=('GPL-3.0-only' 'MIT')
+depends=('libgcc' 'libstdc++' 'glibc' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'qt6-svg' 'qt6-5compat')
+makedepends=('cmake' 'ninja')
+source=("$url/releases/download/v$pkgver/NkMonitor-$pkgver-source.tar.xz")
+sha256sums=('@SHA256@')
+options=('!debug')
+
+build() {
+  cmake -S "NkMonitor-$pkgver" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DQT_QML_NO_CACHEGEN=ON -DBUILD_TESTING=OFF -DCMAKE_SKIP_INSTALL_RPATH=ON
+  cmake --build build --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
+}
+
+check() {
+  bash "NkMonitor-$pkgver/packaging/native/check.sh" "NkMonitor-$pkgver" tests
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}
