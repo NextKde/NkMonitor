@@ -165,3 +165,102 @@ jobs:
             python3 packaging/native/smoke.py "$VERSION" --x11
           sudo apt-get remove -y nkmonitor
           test ! -e /usr/bin/nkmonitor
+  market:
+    needs: [source, package]
+    name: Build native-bundle archives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      manifest_sha: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.source.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: nkmonitor-debian13-*
+          path: inputs
+      - name: Verify both Debian inputs and build one archive per architecture
+        id: package
+        env:
+          VERSION: ${{ needs.source.outputs.version }}
+          REV: ${{ needs.source.outputs.revision }}
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends librsvg2-bin
+          python3 packaging/native/market.py build "$VERSION" "$REV" market
+          echo "sha256=$(sha256sum market/native-release.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nkmonitor-market
+          path: market
+          if-no-files-found: error
+          retention-days: 14
+  market-test:
+    needs: [source, market]
+    name: Market ${{ matrix.family }} / ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - family: debian13
+            arch: x86_64
+            runner: ubuntu-24.04
+            image: debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
+          - family: debian13
+            arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
+          - family: ubuntu2604
+            arch: x86_64
+            runner: ubuntu-24.04
+            image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+          - family: ubuntu2604
+            arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.source.outputs.revision }}
+          path: src
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: NextKde/NextKde
+          ref: 70f0edabe8357a7537d9ea31c6434129a23e0f04
+          path: settings
+          persist-credentials: false
+          sparse-checkout: |
+            apps/settings
+            platform
+            shared
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: nkmonitor-market
+          path: package
+      - name: Verify exact archives, install with Settings and run on headless Wayland
+        env:
+          ARCH: ${{ matrix.arch }}
+          FAMILY: ${{ matrix.family }}
+          IMAGE: ${{ matrix.image }}
+          REV: ${{ needs.source.outputs.revision }}
+          VERSION: ${{ needs.source.outputs.version }}
+          MANIFEST_SHA: ${{ needs.market.outputs.manifest_sha }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$ARCH"
+          test "$(git -C settings rev-parse HEAD)" = "$(cat src/packaging/native/SETTINGS_REVISION)"
+          (cd package && sha256sum -c SHA256SUMS)
+          test "$(sha256sum package/native-release.json | cut -d' ' -f1)" = "$MANIFEST_SHA"
+          mkdir adapter
+          opts=(--rm --security-opt=no-new-privileges -v "$PWD/src/packaging/native:/ci:ro" -v "$PWD/settings:/settings:ro")
+          spec=("$FAMILY" "$ARCH" "$VERSION" "$REV" "$MANIFEST_SHA")
+          docker run "${opts[@]}" -v "$PWD/adapter:/adapter" "$IMAGE" \
+            bash /ci/market-container.sh adapter "${spec[@]}"
+          docker run "${opts[@]}" -v "$PWD/adapter:/adapter:ro" -v "$PWD/package:/package:ro" "$IMAGE" \
+            bash /ci/market-container.sh runtime "${spec[@]}"

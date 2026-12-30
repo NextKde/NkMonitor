@@ -14,7 +14,7 @@ case "$family" in
     apt-get -o Acquire::Retries=3 update
     packages=(ca-certificates python3 passwd util-linux fonts-dejavu-core desktop-file-utils appstream)
     if [[ "$mode" == build ]]; then
-      packages+=(build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev libqt6svg6
+      packages+=(build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev libqt6svg6 qt6-svg-plugins
         qml6-module-qtcore qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
         qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs
         qml6-module-qtquick-effects qml6-module-qtquick-layouts qml6-module-qtquick-shapes
@@ -28,7 +28,7 @@ case "$family" in
       grep -Eq '^NoNewPrivs:[[:space:]]+1$' /proc/self/status
       # Standard distro package trust in this disposable container only.
       grep -Eq '^SigLevel[[:space:]]*=[[:space:]]*Required DatabaseOptional' /etc/pacman.conf
-      printf '%s\n' 'Server = https://mi.us.mirror.archlinuxarm.org/$arch/$repo' > /etc/pacman.d/mirrorlist
+      printf '%s\n' "Server = https://mi.us.mirror.archlinuxarm.org/\$arch/\$repo" > /etc/pacman.d/mirrorlist
       pacman-key --init
       pacman-key --populate archlinuxarm
     fi
@@ -53,7 +53,8 @@ cd /home/tester
 if [[ "$mode" == build ]]; then
   cp "/inputs/NkMonitor-$version-source.tar.xz" /inputs/PKGBUILD .
   export CMAKE_BUILD_PARALLEL_LEVEL=2
-  export SOURCE_DATE_EPOCH="$(python3 -c 'import json; print(json.load(open("/inputs/source.json"))["epoch"])')"
+  SOURCE_DATE_EPOCH="$(python3 -c 'import json; print(json.load(open("/inputs/source.json"))["epoch"])')"
+  export SOURCE_DATE_EPOCH
   # The historic bridge has a separate opt-in test. Only native binaries ship.
   if [[ "$family" == debian13 ]]; then export NKMONITOR_READER_TESTS=ON; fi
   case "$family" in

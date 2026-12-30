@@ -2,6 +2,8 @@
 """Negative tests for publishing. No GitHub access or real releases."""
 import unittest
 
+import market
+
 from publish import ARCHES, check_jobs, check_release, inventory
 
 
@@ -19,7 +21,8 @@ class ReleaseTests(unittest.TestCase):
 
     def test_native_matrix(self):
         jobs = []
-        for item in ["Pinned native source", *(f"Native host / {a}" for a in ARCHES),
+        for item in ["Pinned native source", "Build native-bundle archives",
+                     *(f"Market {d} / {a}" for d in ("debian13", "ubuntu2604") for a in ARCHES), *(f"Native host / {a}" for a in ARCHES),
                      *(f"{distro} / {a}" for distro in ("debian13", "ubuntu2604", "fedora44") for a in ARCHES),
                      "arch / x86_64", "arch / aarch64"]:
             runner = "ubuntu-26.04" if item.startswith("Native host") else "ubuntu-24.04"
@@ -35,6 +38,22 @@ class ReleaseTests(unittest.TestCase):
             bad[2].update(change)
             with self.assertRaises(ValueError):
                 check_jobs(bad, self.version)
+
+    def test_market(self):
+        revision = "1" * 40
+        data = market.manifest(self.version, revision, {arch: {} for arch in ARCHES})
+        self.assertEqual(data, market.manifest(self.version, revision, {arch: {} for arch in reversed(ARCHES)}))
+        self.assertTrue(data.endswith(b"\n"))
+        with self.assertRaises(ValueError):
+            market.manifest(self.version, revision, {ARCHES[0]: {}})
+        with self.assertRaises(ValueError):
+            market.manifest(self.version, "latest", {arch: {} for arch in ARCHES})
+        with self.assertRaises(ValueError):
+            market.make_tar({"bin/app": b"payload", "install.sh": b"false"})
+        with self.assertRaises(ValueError):
+            market.elf(b"#!/bin/sh\n" + bytes(64), "x86_64")
+        with self.assertRaises(ValueError):
+            market.elf(b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00\x3e\x00" + bytes(64), "aarch64")
 
     def test_draft(self):
         revision = "a" * 40

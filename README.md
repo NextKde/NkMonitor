@@ -11,9 +11,11 @@
 | Ubuntu 26.04 | `.deb` amd64 | `.deb` arm64 |
 | Fedora 44 | `.rpm` x86_64 | `.rpm` aarch64 |
 
+市场版使用 `native-release.json` 和每种架构独立的预编译 `.tar`。安装前，设置检查已有的 glibc、Qt 6、QML 和桌面插件。没有编译步骤，缺少依赖会保留原版并提示失败。需要兼容的 Settings 正式版与独立批准的签名目录。详情见[预编译包与上架验收](packaging/native/Market.md)。
+
 同一应用 ID 继续使用 `org.nextkde.NkMonitor`。如果同时保留旧版，用终端运行 `nkmonitor` 可以明确启动原生版。原有 Flatpak 与设置中的已签应用目录不会随 GitHub 发行自动切换。演示模式仅使用虚构数据。
 
-**English.** NkMonitor is a native Linux activity monitor built with Qt Quick and Kos.Ui. It reads local process and device counters every two seconds by default. Run it as a normal user. No helper or privileged service is required. The kernel controls which processes and counters are visible. Process actions require a confirmed, identity-checked Linux pidfd. See [native installation](packaging/releases/v0.2.0.md) or build from a recursive checkout.
+**English.** NkMonitor is a native Linux activity monitor built with Qt Quick and Kos.Ui. It reads local process and device counters every two seconds by default. Run it as a normal user. No helper or privileged service is required. The kernel controls which processes and counters are visible. Process actions require a confirmed, identity-checked Linux pidfd. See [native installation](packaging/releases/v0.2.0.md) or build from a recursive checkout. [Precompiled Settings bundles](packaging/native/Market.md) require a compatible client and a separately approved catalog entry.
 
 ## 构建与运行
 
