@@ -26,7 +26,7 @@ case "$family" in
   arch)
     packages=(python shadow util-linux ttf-dejavu desktop-file-utils appstream)
     if [[ "$mode" == build ]]; then
-      packages+=(base-devel cmake ninja qt6-base qt6-declarative qt6-svg qt6-5compat)
+      packages+=(base-devel libgcc libstdc++ cmake ninja qt6-base qt6-declarative qt6-svg qt6-5compat)
     fi
     pacman -Syu --noconfirm --needed "${packages[@]}"
     ;;
@@ -89,6 +89,9 @@ case "$family" in
     ;;
 esac
 cd /home/tester
+# The package dependencies must provide both desktop QPA backends.
+find /usr/lib* -path '*/qt6/plugins/platforms/libqwayland*.so' -print | grep -E '.+\.so$'
+find /usr/lib* -path '*/qt6/plugins/platforms/libqxcb.so' -print | grep -E '.+\.so$'
 desktop-file-validate /usr/share/applications/org.nextkde.NkMonitor.desktop
 appstreamcli validate --no-net /usr/share/metainfo/org.nextkde.NkMonitor.metainfo.xml
 runuser -u tester -- python3 /ci/smoke.py "$version"
@@ -101,5 +104,8 @@ esac
 test ! -e /usr/bin/nkmonitor
 test ! -e /usr/share/applications/org.nextkde.NkMonitor.desktop
 test ! -e /usr/share/metainfo/org.nextkde.NkMonitor.metainfo.xml
+test ! -e /usr/share/licenses/nkmonitor/Kos.Ui-LICENSE
+test ! -e /usr/share/licenses/nkmonitor/provenance.json
+test ! -e /usr/share/icons/hicolor/scalable/apps/org.nextkde.NkMonitor.svg
 test -f /home/tester/user-fixture
 echo "PASS native package install, clean startup and uninstall on $family $arch"

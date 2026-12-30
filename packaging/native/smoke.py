@@ -30,7 +30,7 @@ assert header[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", header, 18)
 assert "Exec=nkmonitor\n" in (share / f"applications/{app_id}.desktop").read_text()
 assert (share / f"icons/hicolor/scalable/apps/{app_id}.svg").is_file()
 assert (share / f"metainfo/{app_id}.metainfo.xml").is_file()
-for name in ("LICENSE", "NOTICE.md", "Kos.Ui-LICENSE", "Kos.Ui-NOTICE.md", "LICENSE.Framework7"):
+for name in ("LICENSE", "NOTICE.md", "Kos.Ui-LICENSE", "Kos.Ui-NOTICE.md", "LICENSE.Framework7", "provenance.json"):
     assert (share / "licenses/nkmonitor" / name).stat().st_size > 0
 if args.prefix == Path("/usr"):
     assert Path(shutil.which("nkmonitor")).resolve() == app
@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory(prefix="nkm-smoke-") as folder:
         assert target.stat().st_size > 12000 and target.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     # The disposable Python launcher is outside the monitored process.
     # It must be visible from the installed binary without a service or socket.
-    for page in ("cpu", "memory", "network"):
+    for page in ("cpu", "memory", "network", "disk", "energy"):
         before = interfaces()
         result = invoke("--page=" + page, "--measure=7")
         print(result.strip(), flush=True)
@@ -79,6 +79,10 @@ with tempfile.TemporaryDirectory(prefix="nkm-smoke-") as folder:
             assert re.search(r"other_rows=[1-9]\d*", result)
         elif page == "memory":
             assert "memory valid=1" in result
+        elif page == "disk":
+            assert re.search(r"traffic page=3 .*readable=[1-9]\d*", result)
+        elif page == "energy":
+            assert re.search(r"energy packageWattsAvailable=[01]", result)
         else:
             assert before == interfaces() and before > 0
             assert f"devices={before} validReadRate=1 validWriteRate=1" in result

@@ -5,7 +5,7 @@ pkgdesc='Native Linux activity monitor for NextKde'
 arch=('x86_64')
 url='https://github.com/NextKde/NkMonitor'
 license=('GPL-3.0-only' 'MIT')
-depends=('gcc-libs' 'glibc' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'qt6-svg' 'qt6-5compat')
+depends=('libgcc' 'libstdc++' 'glibc' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'qt6-svg' 'qt6-5compat')
 makedepends=('cmake' 'ninja')
 source=("$url/releases/download/v$pkgver/NkMonitor-$pkgver-source.tar.xz")
 sha256sums=('@SHA256@')

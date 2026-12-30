@@ -28,7 +28,9 @@ set(KOS_UI_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/nextkdeAppDemo" C
 if(NOT EXISTS "${KOS_UI_SOURCE_DIR}/shared/qml/CMakeLists.txt")
     message(FATAL_ERROR "Run scripts/fetch-ui.sh or pass -DKOS_UI_SOURCE_DIR=/path/to/nextkdeAppDemo")
 endif()
-add_subdirectory("${KOS_UI_SOURCE_DIR}/shared/qml" kos-ui)
+# Use the shared targets without installing their global kos-icons paths.
+# Several independently packaged NextKde applications use the same icons.
+add_subdirectory("${KOS_UI_SOURCE_DIR}/shared/qml" kos-ui EXCLUDE_FROM_ALL)
 add_library(monitor_core STATIC src/icons.cpp src/readerprotocol.cpp src/readerprotocol.h src/inspector.cpp src/inspector.h src/sampler.cpp src/traffic.cpp src/demo.cpp src/monitor.cpp src/monitor.h src/sampler.h)
 target_include_directories(monitor_core PUBLIC src)
 target_link_libraries(monitor_core PUBLIC Qt6::Core Qt6::Concurrent)
@@ -54,7 +56,8 @@ set(license_dir ${CMAKE_INSTALL_DATADIR}/licenses/nkmonitor)
 install(FILES LICENSE NOTICE.md DESTINATION ${license_dir})
 install(FILES "${KOS_UI_SOURCE_DIR}/LICENSE" DESTINATION ${license_dir} RENAME Kos.Ui-LICENSE)
 install(FILES "${KOS_UI_SOURCE_DIR}/NOTICE.md" DESTINATION ${license_dir} RENAME Kos.Ui-NOTICE.md)
-install(FILES "${KOS_UI_SOURCE_DIR}/shared/Icons/LICENSE.Framework7" DESTINATION ${license_dir})
+install(FILES "${KOS_UI_SOURCE_DIR}/shared/Icons/LICENSE.Framework7"
+              "${KOS_UI_SOURCE_DIR}/shared/Icons/provenance.json" DESTINATION ${license_dir})
 if(BUILD_TESTING)
     find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
     qt_add_executable(core_tests tests/core.cpp)
