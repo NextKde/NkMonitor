@@ -232,7 +232,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: NextKde/NextKde
-          ref: 70f0edabe8357a7537d9ea31c6434129a23e0f04
+          ref: 744d4c96c7e874b7e9a934d153840a3bdc16568e
           path: settings
           persist-credentials: false
           sparse-checkout: |
