@@ -1,4 +1,6 @@
-# NkMonitor 安装与数据范围
+# NkMonitor v0.1.0 旧版 Flatpak 与数据范围
+
+本页仅适用于 [v0.1.0](https://github.com/NextKde/NkMonitor/releases/tag/v0.1.0)。当前默认提供[原生 Linux 版](../releases/v0.2.0.md)，无需助手。复现旧版时请检出 v0.1.0 并初始化子模块。
 
 ## 安装 Flatpak
 
@@ -52,4 +54,4 @@ dbus-run-session -- xvfb-run -a python3 packaging/flatpak/smoke.py
 
 本地未推送的构建可直接用 `flatpak-builder --user --default-branch=stable --disable-rofiles-fuse build-flatpak packaging/flatpak/org.nextkde.NkMonitor.json`。发行脚本从已公开且干净的应用提交构建。验收会在全新测试用户中安装此包、验证命名空间和新旧数据源，最后只卸载刚刚安装的应用。真实桌面交互、窗口装饰接管和物理 GPU 性能仍需在对应设备验证。
 
-工作流在预览和主线提交上构建。只有通过原生及 Flatpak 验收且明确触发的主线发行任务可以创建草稿，首次版本的专用提交标题为 `Release NkMonitor v0.1.0`。也可在 main 手动运行并勾选 publish。脚本拒绝已有版本、分支已变化或校验不符的发布，请不要覆盖旧文件。未连接或修改 appCatalog，也不提供签名密钥。校验和用于完整性核对，不等于身份签名。
+当前主线仅保留手动触发的旧版兼容性测试，固定在 v0.1.0 的发布提交，不再自动发布 Flatpak。主线保留显式构建旧助手的选项 `-DNKMONITOR_READER_ONLY=ON`。常规构建与原生包不会安装助手。

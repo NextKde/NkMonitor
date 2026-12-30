@@ -1,0 +1,42 @@
+name: Publish verified native Linux release
+on:
+  workflow_run:
+    workflows: [Native Linux packages]
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: nkmonitor-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.repository == 'NextKde/NkMonitor' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_commit.message, 'Release NkMonitor v')
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: nkmonitor-*
+          path: inputs
+      - name: Validate distribution inventory, source pin and complete test gate
+        env:
+          RUN: ${{ github.event.workflow_run.id }}
+          REV: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/native/publish.py

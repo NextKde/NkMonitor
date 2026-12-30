@@ -1,0 +1,36 @@
+Name:           nkmonitor
+Version:        @VERSION@
+Release:        1%{?dist}
+Summary:        Monitor local Linux processes and resource activity
+License:        GPL-3.0-only AND MIT
+URL:            https://github.com/NextKde/NkMonitor
+Source0:        %{url}/releases/download/v%{version}/NkMonitor-%{version}-source.tar.xz
+BuildRequires:  gcc-c++, cmake >= 3.21, ninja-build
+BuildRequires:  qt6-qtbase-devel >= 6.8, qt6-qtdeclarative-devel >= 6.8
+BuildRequires:  qt6-qtsvg, qt6-qt5compat, dejavu-sans-fonts
+Requires:       qt6-qtbase-gui >= 6.8, qt6-qtdeclarative >= 6.8
+Requires:       qt6-qtsvg, qt6-qt5compat
+
+%description
+Qt Quick activity monitor for Linux. Reads the current user's visible processes
+and device counters directly without installing a service.
+
+%prep
+%autosetup -n NkMonitor-%{version}
+
+%build
+%cmake -G Ninja -DQT_QML_NO_CACHEGEN=ON -DBUILD_TESTING=OFF -DCMAKE_SKIP_INSTALL_RPATH=ON
+%cmake_build
+
+%install
+%cmake_install
+
+%check
+bash packaging/native/check.sh . build-check
+
+%files
+%{_bindir}/nkmonitor
+%{_datadir}/applications/org.nextkde.NkMonitor.desktop
+%{_datadir}/metainfo/org.nextkde.NkMonitor.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/org.nextkde.NkMonitor.svg
+%license %{_datadir}/licenses/nkmonitor

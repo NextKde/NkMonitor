@@ -15,6 +15,7 @@
 #include <QLocale>
 #include <sys/resource.h>
 #include <time.h>
+#include <unistd.h>
 #ifdef NKMONITOR_TESTING
 #include <QTest>
 #include <QSignalSpy>
@@ -65,6 +66,18 @@ void measure(Monitor *model, int seconds) {
             qInfo("live interval=%ds duration=%.3fs samples=%d avg_rows=%.1f CPU_one_core=%.3f%% RSS_start=%lldKiB RSS_end=%lldKiB maxRSS=%ldKiB scan_p95=%dus apply_p95=%dus",
                    model->interval(),duration,n,n?double(run->rows)/n:0,100*cpu/duration,run->rss,endRss,
                    observedPeak,p95(run->scans),p95(run->applies));
+            if(model->page()==Cpu && !model->hostReader() && !model->sandboxed()){
+                // Report only aggregate scope, once per explicit measurement.
+                const auto self=QString::number(QCoreApplication::applicationPid())+':';
+                const auto parent=QString::number(::getppid())+':';
+                int seen=0, launcher=0;
+                for(int i=0;i<model->rowCount();++i){
+                    const auto key=model->index(i).data(Monitor::Key).toString();
+                    seen+=key.startsWith(self);
+                    launcher+=key.startsWith(parent);
+                }
+                qInfo("native self=%d parent=%d other_rows=%d",seen,launcher,model->rowCount()-seen);
+            }
             if(model->page()==Cpu)qInfo("cpu valid=%d",model->summary().contains("user")&&model->summary().contains("system"));
             if(model->page()==Memory)qInfo("memory valid=%d",model->summary().value("physical",-1).toLongLong()>0);
             if(model->page()==Disk || model->page()==Network) {
@@ -184,7 +197,9 @@ int main(int argc,char **argv) {
     QCommandLineParser parser; parser.addHelpOption();parser.addVersionOption();
     parser.addOptions({
         {"demo","Use a deterministic synthetic process list."},
+#ifdef NKMONITOR_FLATPAK
         {"read-only-host","Connect to an explicitly started local nkmonitor-reader. Never enable process actions."},
+#endif
         {"controls","Window controls on the right (default) or left.","side","right"},
         {"language","system, zh_CN or en","code","system"},
         {"theme","system, light or dark","name","system"},
@@ -208,14 +223,19 @@ int main(int argc,char **argv) {
     const QString scene=parser.value("scene");
     const int page=QStringList{"cpu","memory","energy","disk","network"}.indexOf(parser.value("page"));
     const int interval=parser.value("interval").toInt(), duration=parser.value("measure").toInt();
-    if((demo && parser.isSet("read-only-host")) || !QStringList{"main","details","quit","force"}.contains(scene)
+#ifdef NKMONITOR_FLATPAK
+    const bool useReader=parser.isSet("read-only-host");
+#else
+    constexpr bool useReader=false;
+#endif
+    if((demo && useReader) || !QStringList{"main","details","quit","force"}.contains(scene)
        || (scene!="main" && (!demo || path.isEmpty() || page==Network))
        || !QStringList{"left","right"}.contains(parser.value("controls")) || page<0 || !QStringList{"light","dark","system"}.contains(theme)
        || !QStringList{"zh_CN","en","system"}.contains(lang) || !QList{1,2,5}.contains(interval)
        || (parser.isSet("screenshot")&&(!demo||path.isEmpty()||QFile::exists(path)))
        || (parser.isSet("measure")&&(demo||duration<5||duration>3600)))parser.showHelp(2);
     const bool zh=lang=="zh_CN"||(lang=="system"&&QLocale::system().language()==QLocale::Chinese);
-    Monitor model(demo,zh,parser.isSet("read-only-host"));model.setInterval(interval);model.start(page,!path.isEmpty());
+    Monitor model(demo,zh,useReader);model.setInterval(interval);model.start(page,!path.isEmpty());
     Inspector inspector(model);
     if(demo && !path.isEmpty() && page!=Network){
         for(int i=0;i<model.rowCount();++i)if(model.index(i).data().toString()=="Firefox"){

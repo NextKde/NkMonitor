@@ -1,0 +1,155 @@
+name: Native Linux packages
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    name: Pinned native source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      revision: ${{ steps.version.outputs.revision }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Check revision, fixed Kos.Ui inputs and packaging fixtures
+        id: version
+        shell: bash
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          python3 packaging/native/test_release.py
+          python3 packaging/native/source.py
+          cd artifacts/source
+          test "$(jq -r .revision source.json)" = "$EXPECTED"
+          echo "revision=$EXPECTED" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version source.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nkmonitor-source
+          path: artifacts/source
+          if-no-files-found: error
+          retention-days: 14
+  package:
+    needs: source
+    name: ${{ matrix.family }} / ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - family: arch
+            arch: x86_64
+            runner: ubuntu-24.04
+            image: archlinux:base-devel@sha256:b24d40a3edadc14246e3a45f250e92e4f3b64a2ba56d0ba9af91e22e3f5f9dd8
+          - family: debian13
+            arch: x86_64
+            runner: ubuntu-24.04
+            image: debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
+          - family: debian13
+            arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
+          - family: ubuntu2604
+            arch: x86_64
+            runner: ubuntu-24.04
+            image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+          - family: ubuntu2604
+            arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+          - family: fedora44
+            arch: x86_64
+            runner: ubuntu-24.04
+            image: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
+          - family: fedora44
+            arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.source.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: nkmonitor-source
+          path: inputs
+      - name: Test and build, then install and remove on a clean native distribution
+        env:
+          IMAGE: ${{ matrix.image }}
+          FAMILY: ${{ matrix.family }}
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ needs.source.outputs.version }}
+          REV: ${{ needs.source.outputs.revision }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$ARCH"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(jq -r .revision inputs/source.json)" = "$REV"
+          test "$(sha256sum "inputs/NkMonitor-$VERSION-source.tar.xz" | cut -d' ' -f1)" = "$(jq -r .sha256 inputs/source.json)"
+          mkdir out
+          opts=(--rm -e NKM_CONTAINER=1 -v "$PWD/packaging/native:/ci:ro")
+          docker run "${opts[@]}" -v "$PWD/inputs:/inputs:ro" -v "$PWD/out:/outputs" \
+            "$IMAGE" bash /ci/container.sh build "$FAMILY" "$ARCH" "$VERSION"
+          docker run "${opts[@]}" -v "$PWD/out:/inputs:ro" \
+            "$IMAGE" bash /ci/container.sh test "$FAMILY" "$ARCH" "$VERSION"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nkmonitor-${{ matrix.family }}-${{ matrix.arch }}
+          path: out
+          if-no-files-found: error
+          retention-days: 14
+  host:
+    needs: [source, package]
+    name: Native host / ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.source.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: nkmonitor-ubuntu2604-${{ matrix.arch }}
+          path: inputs
+      - name: Exercise installed release as a normal desktop user outside containers
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ needs.source.outputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$ARCH"
+          test "$(id -u)" != 0
+          test ! -e /usr/bin/nkmonitor
+          (cd inputs && sha256sum -c SHA256SUMS)
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            xvfb xauth dbus-x11 fonts-dejavu-core ./inputs/nkmonitor_*.deb
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1520x1040x24' \
+            python3 packaging/native/smoke.py "$VERSION" --x11
+          sudo apt-get remove -y nkmonitor
+          test ! -e /usr/bin/nkmonitor
